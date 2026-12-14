@@ -111,8 +111,22 @@ export function presentSummary(
   let strainSum = 0
   let strainMin = Infinity
   let strainMax = -Infinity
+  let stepsN = 0
+  let stepsSum = 0
+  let stepsMin = Infinity
+  let stepsMax = -Infinity
   for (let i = 0; i < cycleRows.length; i++) {
     const c = cycleRows[i]
+    if (c.step_count !== null) {
+      stepsN += 1
+      stepsSum += c.step_count
+      if (c.step_count < stepsMin) {
+        stepsMin = c.step_count
+      }
+      if (c.step_count > stepsMax) {
+        stepsMax = c.step_count
+      }
+    }
     if (c.score_state !== "SCORED" || c.strain === null) {
       continue
     }
@@ -176,6 +190,13 @@ export function presentSummary(
       total: totalOrNull(strainSum, strainN, 1),
       min: finiteOrNull(strainMin),
       max: finiteOrNull(strainMax),
+    },
+    steps: {
+      cycles_with_steps: stepsN,
+      avg: stepsN === 0 ? null : Math.round(stepsSum / stepsN),
+      total: stepsN === 0 ? null : stepsSum,
+      min: finiteOrNull(stepsMin),
+      max: finiteOrNull(stepsMax),
     },
     workouts: {
       count: workoutRows.length,

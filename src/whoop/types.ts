@@ -39,6 +39,7 @@ export interface WhoopCycle {
   timezone_offset: string
   score_state: ScoreState
   score?: WhoopCycleScore
+  step_count?: number | null
 }
 
 export interface WhoopRecoveryScore {
@@ -203,6 +204,7 @@ export interface WorkoutRow {
 
 export interface CycleRow {
   id: number
+  date: string
   start_local: string
   end_local: string | null
   timezone_offset: string
@@ -210,6 +212,7 @@ export interface CycleRow {
   kj: number | null
   avg_hr: number | null
   max_hr: number | null
+  step_count: number | null
   score_state: ScoreState
 }
 
@@ -264,6 +267,13 @@ export interface RangeSummary {
   }
   strain: {
     scored_cycles: number
+    avg: number | null
+    total: number | null
+    min: number | null
+    max: number | null
+  }
+  steps: {
+    cycles_with_steps: number
     avg: number | null
     total: number | null
     min: number | null
