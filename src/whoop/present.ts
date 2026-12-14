@@ -216,8 +216,13 @@ export function presentCycle(row: WhoopCycle): CycleRow {
   if (row.end) {
     endLocal = localDateTime(row.end, row.timezone_offset)
   }
+  const stepCount =
+    typeof row.step_count === "number" && Number.isFinite(row.step_count) && row.step_count >= 0
+      ? Math.round(row.step_count)
+      : null
   return {
     id: row.id,
+    date: localDate(row.start, row.timezone_offset),
     start_local: localDateTime(row.start, row.timezone_offset),
     end_local: endLocal,
     timezone_offset: row.timezone_offset,
@@ -225,6 +230,7 @@ export function presentCycle(row: WhoopCycle): CycleRow {
     kj: scored ? Math.round(row.score!.kilojoule) : null,
     avg_hr: scored ? row.score!.average_heart_rate : null,
     max_hr: scored ? row.score!.max_heart_rate : null,
+    step_count: stepCount,
     score_state: row.score_state,
   }
 }

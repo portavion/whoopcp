@@ -5,6 +5,7 @@ import { presentDay } from "../src/whoop/day.ts"
 import {
   InvalidRange,
   expandDateRange,
+  presentCycle,
   presentLatest,
   presentProfile,
   presentSleep,
@@ -49,6 +50,7 @@ describe("presentLatest", function () {
         end: null,
         timezone_offset: "-05:00",
         score_state: "PENDING_SCORE",
+        step_count: 6420,
       },
       {
         id: 1,
@@ -57,6 +59,7 @@ describe("presentLatest", function () {
         end: "2026-08-25T07:00:00.000Z",
         timezone_offset: "-05:00",
         score_state: "SCORED",
+        step_count: 11250,
         score: {
           strain: 12.3,
           kilojoule: 1000,
@@ -123,7 +126,9 @@ describe("presentLatest", function () {
     const view = presentLatest(recoveries, sleeps, cycles, "2026-08-25T15:00:00.000Z")
     assert.equal(view.current_cycle && view.current_cycle.id, 2)
     assert.equal(view.current_cycle && view.current_cycle.score_state, "PENDING_SCORE")
+    assert.equal(view.current_cycle && view.current_cycle.step_count, 6420)
     assert.equal(view.latest_scored_cycle && view.latest_scored_cycle.id, 1)
+    assert.equal(view.latest_scored_cycle && view.latest_scored_cycle.step_count, 11250)
     assert.equal(view.recovery && view.recovery.score_state, "PENDING_SCORE")
     assert.equal(view.latest_scored_recovery && view.latest_scored_recovery.recovery_score, 44)
     assert.equal(view.last_night_sleep && view.last_night_sleep.hours, 6.5)
@@ -229,6 +234,65 @@ describe("presentDay", function () {
     assert.equal(day.workouts.length, 1)
     assert.equal(day.workouts[0].distance_km, 5)
     assert.equal(day.recoveries.length, 1)
+  })
+})
+
+describe("presentCycle", function () {
+  it("preserves live step_count on pending cycles and null when absent", function () {
+    const active = presentCycle({
+      id: 10,
+      user_id: 1,
+      start: "2026-08-25T11:30:00.000Z",
+      end: null,
+      timezone_offset: "-05:00",
+      score_state: "PENDING_SCORE",
+      step_count: 8450,
+    })
+    assert.equal(active.date, "2026-08-25")
+    assert.equal(active.strain, null)
+    assert.equal(active.step_count, 8450)
+
+    const missing = presentCycle({
+      id: 11,
+      user_id: 1,
+      start: "2026-08-24T11:30:00.000Z",
+      end: "2026-08-25T11:30:00.000Z",
+      timezone_offset: "-05:00",
+      score_state: "SCORED",
+      step_count: null,
+      score: { strain: 9.1, kilojoule: 800, average_heart_rate: 65, max_heart_rate: 140 },
+    })
+    assert.equal(missing.step_count, null)
+  })
+
+  it("summarizes cycle steps across both scored and pending cycles", function () {
+    const cycles: WhoopCycle[] = [
+      {
+        id: 1,
+        user_id: 1,
+        start: "2026-08-20T07:00:00.000Z",
+        end: "2026-08-21T07:00:00.000Z",
+        timezone_offset: "Z",
+        score_state: "SCORED",
+        step_count: 10000,
+        score: { strain: 11, kilojoule: 900, average_heart_rate: 70, max_heart_rate: 155 },
+      },
+      {
+        id: 2,
+        user_id: 1,
+        start: "2026-08-21T07:00:00.000Z",
+        end: null,
+        timezone_offset: "Z",
+        score_state: "PENDING_SCORE",
+        step_count: 6000,
+      },
+    ]
+    const sum = presentSummary("2026-08-20", "2026-08-21", "Z", 2, false, [], [], cycles, [])
+    assert.equal(sum.steps.cycles_with_steps, 2)
+    assert.equal(sum.steps.total, 16000)
+    assert.equal(sum.steps.avg, 8000)
+    assert.equal(sum.steps.min, 6000)
+    assert.equal(sum.steps.max, 10000)
   })
 })
 

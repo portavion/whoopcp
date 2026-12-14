@@ -6,6 +6,7 @@ import { dayQueryWindow, presentDay } from "./whoop/day.ts"
 import {
   InvalidRange,
   expandDateRange,
+  presentCycle,
   presentLatest,
   presentProfile,
   presentRecovery,
@@ -22,7 +23,7 @@ const LIST_DEFAULT = 90
 const LIST_MAX = 100
 
 const INSTRUCTIONS =
-  'Call get_latest for “how recovered am I today?” or last night’s sleep. Call summarize_range for weekly/block planning. Call get_day for a specific calendar date. Call list_recoveries / list_sleep / list_workouts for row-level trends. Call get_profile only for name or body measurements. WHOOP cycles are sleep-to-sleep, not calendar days. Do not request continuous heart-rate samples; they are not available.'
+  'Call get_latest for “how recovered am I today?” or last night’s sleep. Call summarize_range for weekly/block planning. Call get_day for a specific calendar date. Call list_cycles / list_recoveries / list_sleep / list_workouts for row-level trends. Call get_profile only for name or body measurements. WHOOP cycles are sleep-to-sleep, not calendar days. Do not request continuous heart-rate samples; they are not available.'
 
 /** Build a per-request MCP server bound to this Worker env */
 export function createWhoopServer(env: Env): McpServer {
@@ -109,6 +110,31 @@ export function createWhoopServer(env: Env): McpServer {
           pair[2].records,
           pair[3].records,
         )
+      })
+    },
+  )
+
+  server.registerTool(
+    "list_cycles",
+    {
+      description:
+        "Physiological cycle rows (strain, kilojoules, HR, step_count) for a date range. Pending active cycles include live step_count when available.",
+      inputSchema: rangeSchema(),
+    },
+    async function (args: RangeArgs) {
+      return runTool("list_cycles", async function () {
+        await whoop.ensureTokens()
+        let offset = args.timezone_offset
+        if (!offset) {
+          offset = await whoop.timezoneOffset()
+        }
+        const window = expandDateRange(args.start, args.end, offset)
+        const cycles = await whoop.collectAll<WhoopCycle>("/v2/cycle", {
+          start: window.startUtc,
+          end: window.endUtc,
+        })
+        const rows = cycles.records.map(presentCycle)
+        return listPayload(rows, cycles.truncated, cycles.pages, args.limit)
       })
     },
   )
